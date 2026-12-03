@@ -7,14 +7,6 @@
     "transit": {
       "dependsOn": ["^transit"]
     },
-    "@repo/infra#transit": {
-      "dependsOn": ["^transit"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/workers/*/src/**",
-        "$TURBO_ROOT$/workers/*/package.json"
-      ]
-    },
     "build": {
       "dependsOn": ["transit"],
       "outputs": ["dist/**"]

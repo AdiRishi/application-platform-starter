@@ -10,10 +10,10 @@ Infrastructure belongs in `infra/`; Worker bindings are defined once in
 `infra/src/worker-bindings.ts` and imported by each runtime.
 
 Workspaces export TypeScript source, so Turbo tasks depend on the `transit`
-task to hash their dependencies' source. A workspace that imports another
-workspace by relative path, as `@repo/infra` imports `workers/*`, lists those
-paths in its own `transit` inputs in `turbo.json`. Without them, a cached
-result survives a change it should not.
+task to hash their dependencies' source. Import another workspace by its
+package name and list it in `package.json`, never by relative path. Turbo
+hashes only declared dependencies, so a cached result survives a change to a
+relatively imported file.
 
 Run `pnpm check`, `pnpm typecheck`, and `pnpm test` before committing.
 
