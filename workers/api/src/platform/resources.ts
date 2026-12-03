@@ -9,5 +9,5 @@ import { Artifacts } from "../artifacts/service.ts";
 export const apiResources = (env: ApiEnv) =>
   Artifacts.layer.pipe(
     Layer.provideMerge(ArtifactRepository.layer(env.ARTIFACTS)),
-    Layer.provide([D1Client.layer({ db: env.DB }), BrowserCrypto.layer]),
+    Layer.provide([D1Client.layer({ db: env.DB }), BrowserCrypto.layerSecureRandom]),
   );

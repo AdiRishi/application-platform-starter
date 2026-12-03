@@ -1,5 +1,6 @@
 import type { ArtifactId, ProcessingState, ProfileJob } from "@repo/contracts/artifacts";
-import { Context, Crypto, Effect, Layer } from "effect";
+import { Context, Effect, Layer } from "effect";
+import { Digest } from "effect/crypto";
 
 import { ArtifactClient } from "../platform/artifact-client.ts";
 import { ProfileSessions } from "../platform/profile-sessions.ts";
@@ -21,7 +22,7 @@ export class ArtifactProcessing extends Context.Service<
     Effect.gen(function* () {
       const artifacts = yield* ArtifactClient;
       const sessions = yield* ProfileSessions;
-      const crypto = yield* Crypto.Crypto;
+      const digest = yield* Digest.Digest;
 
       return ArtifactProcessing.of({
         exhaust: Effect.fn("ArtifactProcessing.exhaust")(function* (job) {
@@ -36,15 +37,9 @@ export class ArtifactProcessing extends Context.Service<
           const parsed = yield* Effect.result(
             profileCsv(bytes, (rowsProcessed, totalRows) =>
               sessions.reportProgress({ artifactId: job.artifactId, rowsProcessed, totalRows }),
-            ).pipe(Effect.provideService(Crypto.Crypto, crypto)),
+            ).pipe(Effect.provideService(Digest.Digest, digest)),
           );
           if (parsed._tag === "Failure") {
-            if (parsed.failure._tag === "PlatformError") {
-              return yield* new ProfileFailure({
-                cause: parsed.failure,
-                message: "The CSV digest could not be computed.",
-              });
-            }
             yield* artifacts.failProfile({
               artifactId: job.artifactId,
               message: parsed.failure.message,

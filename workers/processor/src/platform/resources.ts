@@ -11,6 +11,6 @@ export const processorResources = (env: ProcessorEnv) =>
     Layer.provide([
       ArtifactClient.layer(env.API),
       ProfileSessions.layer(env.PROFILE_SESSIONS),
-      BrowserCrypto.layer,
+      BrowserCrypto.layerDigest,
     ]),
   );

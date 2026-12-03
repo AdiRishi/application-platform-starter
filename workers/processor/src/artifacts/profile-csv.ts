@@ -1,7 +1,7 @@
 import { type ColumnProfile, type CsvProfile, Sha256 } from "@repo/contracts/artifacts";
 import { parse } from "csv-parse/sync";
-import { Cause, Crypto, Effect, Schema } from "effect";
-import { Hex } from "effect/encoding";
+import { Cause, Effect, Schema } from "effect";
+import { Digest } from "effect/crypto";
 
 import { InvalidCsv } from "./errors.ts";
 
@@ -147,9 +147,9 @@ export const profileCsv = Effect.fn("profileCsv")(
       }
     }
 
-    const crypto = yield* Crypto.Crypto;
-    const digest = yield* crypto.digest("SHA-256", bytes);
-    const sha256 = yield* Schema.decodeEffect(Sha256)(Hex.encode(digest));
+    const digest = yield* Digest.Digest;
+    const hex = yield* digest.digestHex(Digest.sha256, bytes);
+    const sha256 = yield* Schema.decodeEffect(Sha256)(hex);
     return {
       columns: columns.map(finishColumn),
       malformedRows,
@@ -158,9 +158,5 @@ export const profileCsv = Effect.fn("profileCsv")(
       sha256,
     } satisfies CsvProfile;
   },
-  Effect.mapError((cause) =>
-    cause._tag === "PlatformError"
-      ? cause
-      : new InvalidCsv({ cause, message: "The CSV could not be profiled." }),
-  ),
+  Effect.mapError((cause) => new InvalidCsv({ cause, message: "The CSV could not be profiled." })),
 );
