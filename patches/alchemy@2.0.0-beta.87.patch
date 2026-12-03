@@ -1,0 +1,112 @@
+diff --git a/lib/Local/LocalProvider.d.ts b/lib/Local/LocalProvider.d.ts
+index 1de47a369678b5c5e35fb690cad56dd04f6a4e02..542f2a32809f7db2329ed84ade41055e5a20ac3d 100644
+--- a/lib/Local/LocalProvider.d.ts
++++ b/lib/Local/LocalProvider.d.ts
+@@ -61,7 +61,7 @@ export interface StartContext<R extends ResourceLike, Config> extends LocalProvi
+      */
+     invalidate: Effect.Effect<void>;
+ }
+-export interface StopContext {
++export interface StopContext<R extends ResourceLike = ResourceLike> {
+     id: string;
+     /**
+      * Fully-qualified name (namespace path + logical id) — the key the
+@@ -72,6 +72,11 @@ export interface StopContext {
+      */
+     fqn: string;
+     instanceId: string;
++    /**
++     * The deleted resource's attributes, when it was ever reconciled, so a
++     * provider can reclaim local state keyed by them, such as storage on disk.
++     */
++    output: R["Attributes"] | undefined;
+ }
+ export interface StablesContext<R extends ResourceLike, Config> extends LocalProviderInput<R> {
+     config: Config;
+@@ -122,7 +127,7 @@ export interface LocalProviderSpec<R extends ResourceLike, Config = DefaultLocal
+      * shared state. Must be idempotent; also called when nothing is running
+      * (e.g. cleaning up a local row during a live deploy).
+      */
+-    stop?: (ctx: StopContext) => Effect.Effect<void, any>;
++    stop?: (ctx: StopContext<R>) => Effect.Effect<void, any>;
+     /**
+      * Attributes that remain stable across the update the generated `diff`
+      * is about to report (see `Diff.stables`). Called only when the diff is
+diff --git a/lib/Local/LocalProvider.js b/lib/Local/LocalProvider.js
+index 3fa4cfb33a41920e3a0d75783e9ab3be9e6c9899..a8a29fc6fad7a7f232536fdeaa5465b15057e28e 100644
+--- a/lib/Local/LocalProvider.js
++++ b/lib/Local/LocalProvider.js
+@@ -212,7 +212,7 @@ Effect.gen(function* () {
+                 return yield* startInstance(input, session, config, configHash);
+             }).pipe(Effect.annotateLogs(LogAnnotation.fqn, fqn)));
+         }),
+-        delete: Effect.fn(function* ({ id, fqn, instanceId, }) {
++        delete: Effect.fn(function* ({ id, fqn, instanceId, output, }) {
+             yield* withLock(fqn, Effect.gen(function* () {
+                 const existing = instances.get(fqn);
+                 if (existing && existing.instanceId !== instanceId) {
+@@ -229,7 +229,7 @@ Effect.gen(function* () {
+                 // (proxies, restart hooks) and out-of-session cleanup (e.g.
+                 // deleting a local row during a live deploy) still need it.
+                 if (stop) {
+-                    yield* stop({ id, fqn, instanceId });
++                    yield* stop({ id, fqn, instanceId, output });
+                 }
+             }));
+         }),
+diff --git a/src/Local/LocalProvider.ts b/src/Local/LocalProvider.ts
+index 447b8845b562a42faa728d4e31b18b6ee114b84e..e1c2b3a8a4a486c2bbd61f92badc94b9f6c11fc9 100644
+--- a/src/Local/LocalProvider.ts
++++ b/src/Local/LocalProvider.ts
+@@ -75,7 +75,7 @@ export interface StartContext<R extends ResourceLike, Config> extends LocalProvi
+   invalidate: Effect.Effect<void>;
+ }
+ 
+-export interface StopContext {
++export interface StopContext<R extends ResourceLike = ResourceLike> {
+   id: string;
+   /**
+    * Fully-qualified name (namespace path + logical id) — the key the
+@@ -86,6 +86,11 @@ export interface StopContext {
+    */
+   fqn: string;
+   instanceId: string;
++  /**
++   * The deleted resource's attributes, when it was ever reconciled, so a
++   * provider can reclaim local state keyed by them, such as storage on disk.
++   */
++  output: R["Attributes"] | undefined;
+ }
+ 
+ export interface StablesContext<R extends ResourceLike, Config> extends LocalProviderInput<R> {
+@@ -145,7 +150,7 @@ export interface LocalProviderSpec<
+    * shared state. Must be idempotent; also called when nothing is running
+    * (e.g. cleaning up a local row during a live deploy).
+    */
+-  stop?: (ctx: StopContext) => Effect.Effect<void, any>;
++  stop?: (ctx: StopContext<R>) => Effect.Effect<void, any>;
+   /**
+    * Attributes that remain stable across the update the generated `diff`
+    * is about to report (see `Diff.stables`). Called only when the diff is
+@@ -480,10 +485,12 @@ export const make = <
+           id,
+           fqn,
+           instanceId,
++          output,
+         }: {
+           id: string;
+           fqn: string;
+           instanceId: string;
++          output?: R["Attributes"];
+         }) {
+           yield* withLock(
+             fqn,
+@@ -503,7 +510,7 @@ export const make = <
+               // (proxies, restart hooks) and out-of-session cleanup (e.g.
+               // deleting a local row during a live deploy) still need it.
+               if (stop) {
+-                yield* stop({ id, fqn, instanceId });
++                yield* stop({ id, fqn, instanceId, output });
+               }
+             }),
+           );

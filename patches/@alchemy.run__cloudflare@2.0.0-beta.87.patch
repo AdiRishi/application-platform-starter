@@ -1,0 +1,62 @@
+diff --git a/lib/Workers/LocalWorkerProvider.js b/lib/Workers/LocalWorkerProvider.js
+index e09c3d42522350c43833208d761b5b0ced95e985..38cb1974422465f66975f7cce2ff3b41d981f785 100644
+--- a/lib/Workers/LocalWorkerProvider.js
++++ b/lib/Workers/LocalWorkerProvider.js
+@@ -1,3 +1,4 @@
++import { rmSync } from "node:fs";
+ import * as os from "node:os";
+ import { Runtime, } from "@alchemy.run/cloudflare-runtime/core";
+ import * as WorkerProxy from "@alchemy.run/cloudflare-runtime/core/proxy/WorkerProxy";
+@@ -1302,7 +1303,7 @@ export const LocalWorkerProvider = () => LocalProvider.make(Worker, LOCAL_PROVID
+                 accountId,
+             };
+         }),
+-        stop: Effect.fn(function* ({ fqn }) {
++        stop: Effect.fn(function* ({ fqn, output }) {
+             // Cross-restart state: the serve/restart bookkeeping, the running
+             // workerd (which outlives instance scopes for make-before-break),
+             // and the URL proxy live outside instance scopes and are only
+@@ -1312,6 +1313,11 @@ export const LocalWorkerProvider = () => LocalProvider.make(Worker, LOCAL_PROVID
+             yield* releaseEdgeDomain(fqn);
+             yield* closeWorkerd(fqn);
+             yield* stopProxy(fqn);
++            // A Durable Object namespace's storage is keyed by the worker's name
++            // and the class, which a later deploy of the same worker reuses, so a
++            // deleted worker's objects would otherwise come back with it.
++            for (const namespace of Object.values(output?.durableObjectNamespaces ?? {}))
++                yield* Effect.sync(() => rmSync(path.join(storageDirectory, namespace), { recursive: true, force: true }));
+         }),
+     };
+ }));
+diff --git a/src/Workers/LocalWorkerProvider.ts b/src/Workers/LocalWorkerProvider.ts
+index 907abec2353253d38407bf285da6f259ac880a92..992ad08d4e5ff5da10feae3a43ce54ca6e76a68f 100644
+--- a/src/Workers/LocalWorkerProvider.ts
++++ b/src/Workers/LocalWorkerProvider.ts
+@@ -1,3 +1,4 @@
++import { rmSync } from "node:fs";
+ import * as os from "node:os";
+ import {
+   Runtime,
+@@ -1637,7 +1638,7 @@ export const LocalWorkerProvider = () =>
+           } satisfies Worker["Attributes"];
+         }),
+ 
+-        stop: Effect.fn(function* ({ fqn }) {
++        stop: Effect.fn(function* ({ fqn, output }) {
+           // Cross-restart state: the serve/restart bookkeeping, the running
+           // workerd (which outlives instance scopes for make-before-break),
+           // and the URL proxy live outside instance scopes and are only
+@@ -1647,6 +1648,13 @@ export const LocalWorkerProvider = () =>
+           yield* releaseEdgeDomain(fqn);
+           yield* closeWorkerd(fqn);
+           yield* stopProxy(fqn);
++          // A Durable Object namespace's storage is keyed by the worker's name
++          // and the class, which a later deploy of the same worker reuses, so a
++          // deleted worker's objects would otherwise come back with it.
++          for (const namespace of Object.values(output?.durableObjectNamespaces ?? {}))
++            yield* Effect.sync(() =>
++              rmSync(path.join(storageDirectory, namespace), { recursive: true, force: true }),
++            );
+         }),
+       } satisfies LocalProvider.LocalProviderSpec<
+         Worker,

@@ -4,7 +4,8 @@ import {
   type ArtifactSummary,
   type StoredArtifact,
 } from "@repo/contracts/artifacts";
-import { Context, Crypto, DateTime, Effect, Layer, Schema } from "effect";
+import { Context, DateTime, Effect, Layer, Schema } from "effect";
+import { SecureRandom } from "effect/crypto";
 
 import { StorageFailure } from "./errors.ts";
 import { type ArtifactRow, ArtifactRepository } from "./repository.ts";
@@ -57,7 +58,7 @@ export class Artifacts extends Context.Service<
   static readonly layer = Layer.effect(
     Artifacts,
     Effect.gen(function* () {
-      const crypto = yield* Crypto.Crypto;
+      const random = yield* SecureRandom.SecureRandom;
       const repository = yield* ArtifactRepository;
 
       const get = Effect.fn("Artifacts.get")(function* (artifactId: ArtifactId) {
@@ -87,7 +88,7 @@ export class Artifacts extends Context.Service<
 
       return Artifacts.of({
         create: Effect.fn("Artifacts.create")(function* (file) {
-          const id = yield* crypto.randomUUIDv4.pipe(
+          const id = yield* random.uuidV4().pipe(
             Effect.flatMap(decodeArtifactId),
             Effect.mapError(
               (cause) => new StorageFailure({ cause, operation: "generate artifact id" }),

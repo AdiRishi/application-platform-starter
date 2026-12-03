@@ -161,4 +161,24 @@ export declare namespace Bad {
         }).pipe(Effect.map((snapshot) => snapshot.entities[0]?.fingerprint))
       assert.strictEqual(yield* extract(leftRoot), yield* extract(rightRoot))
     }).pipe(Effect.provide(MainLayer)))
+
+  it.effect("reads declaration edits made between extractions", () =>
+    Effect.gen(function*() {
+      const fs = yield* FileSystem.FileSystem
+      const snapshotter = yield* Snapshotter
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "api-diff-snapshot-" })
+      const extract = Effect.gen(function*() {
+        const snapshot = yield* snapshotter.extract({
+          repoRoot: root,
+          ref: "fixture",
+          sha: "0000000000000000000000000000000000000000",
+          modules: ["@fixture/sample/Value"]
+        })
+        return snapshot.entities[0]?.declarations[0]?.type
+      })
+      yield* writeFixturePackage(root, { "Value.d.ts": "export declare const value: string\n" })
+      assert.deepStrictEqual(yield* extract, { kind: "primitive", name: "string" })
+      yield* writeFixturePackage(root, { "Value.d.ts": "export declare const value: number\n" })
+      assert.deepStrictEqual(yield* extract, { kind: "primitive", name: "number" })
+    }).pipe(Effect.provide(MainLayer)))
 })
