@@ -41,6 +41,11 @@ interface TextStandIn<Value extends string> {
   readonly value: Value;
 }
 
+/** A variable the Worker reads as null, such as a secret only production has. */
+interface NoneStandIn {
+  readonly kind: "none";
+}
+
 export const d1: D1StandIn = { kind: "d1" };
 
 export const r2: R2StandIn = { kind: "r2" };
@@ -57,6 +62,8 @@ export const entrypoint = (name: string): EntrypointStandIn => ({
 
 export const unreachable: UnreachableStandIn = { kind: "unreachable" };
 
+export const none: NoneStandIn = { kind: "none" };
+
 export const text = <const Value extends string>(value: Value): TextStandIn<Value> => ({
   kind: "text",
   value,
@@ -70,7 +77,9 @@ type StandIn<Binding> = Binding extends D1Database
       ? DurableObjectStandIn
       : Binding extends string
         ? TextStandIn<Binding>
-        : EntrypointStandIn | UnreachableStandIn;
+        : Binding extends null
+          ? NoneStandIn
+          : EntrypointStandIn | UnreachableStandIn;
 
 type AnyStandIn =
   | D1StandIn
@@ -78,7 +87,8 @@ type AnyStandIn =
   | DurableObjectStandIn
   | EntrypointStandIn
   | UnreachableStandIn
-  | TextStandIn<string>;
+  | TextStandIn<string>
+  | NoneStandIn;
 
 export type TestBindings<Env> = { readonly [Name in keyof Env]-?: StandIn<Env[Name]> };
 
@@ -86,16 +96,19 @@ type ServiceBinding =
   | { readonly name: typeof kCurrentWorker; readonly entrypoint: string }
   | (() => Response);
 
-/**
- * The Cloudflare Vitest plugin for a Worker's E2E tests. `main` is the test
- * entry, which re-exports the Worker and adds the entrypoints its stand-ins
- * name. When given, the D1 migrations reach the tests as `TEST_MIGRATIONS`.
- */
-export const workerTest = <Env>(options: {
+interface WorkerOptions<Env> {
   readonly main: string;
   readonly bindings: TestBindings<Env>;
   readonly migrations?: string;
-}) =>
+  /**
+   * The test entry's entrypoint that plays the internet. Every request the
+   * Worker sends to an outside host reaches its `fetch`, so no test calls a
+   * real service.
+   */
+  readonly outside?: string;
+}
+
+const workerTest = <Env>(project: string, options: WorkerOptions<Env>) =>
   cloudflareTest(async () => {
     const d1Databases: Array<string> = [];
     const r2Buckets: Array<string> = [];
@@ -115,6 +128,9 @@ export const workerTest = <Env>(options: {
           break;
         case "text":
           bindings[name] = standIn.value;
+          break;
+        case "none":
+          bindings[name] = null;
           break;
         case "entrypoint":
           serviceBindings[name] = { name: kCurrentWorker, entrypoint: standIn.entrypoint };
@@ -145,6 +161,55 @@ export const workerTest = <Env>(options: {
         durableObjects,
         r2Buckets,
         serviceBindings,
+        ...(options.outside === undefined
+          ? undefined
+          : {
+              outboundService: {
+                // Miniflare takes an outbound Worker by name only, and the
+                // plugin names the Worker under test after its Vitest project.
+                name: `vitest-plugin-runner-${project}`,
+                entrypoint: options.outside,
+              },
+            }),
       },
     };
   });
+
+const freshIsolateFiles = "tests/e2e/**/*.fresh-isolate.test.ts";
+
+/**
+ * The Vitest projects for a Worker's E2E tests. `main` is the test entry,
+ * which re-exports the Worker and adds the entrypoints its stand-ins and
+ * `outside` name. When given, the D1 migrations reach the tests as
+ * `TEST_MIGRATIONS`.
+ *
+ * Files in the `e2e` project share their Vitest worker's isolate, so the
+ * Worker loads once per Vitest worker rather than once per file. What the
+ * Worker keeps in module state carries from one file to the next, as it
+ * carries between requests to a deployed Worker. A file named
+ * `*.fresh-isolate.test.ts` runs in the `e2e-fresh-isolate` project instead,
+ * with an isolate of its own.
+ */
+export const e2eProjects = <Env>(
+  options: WorkerOptions<Env> & { readonly setupFiles: Array<string> },
+) => [
+  {
+    plugins: [workerTest("e2e", options)],
+    test: {
+      name: "e2e",
+      include: ["tests/e2e/**/*.test.ts"],
+      exclude: [freshIsolateFiles],
+      setupFiles: options.setupFiles,
+      isolate: false,
+    },
+  },
+  {
+    plugins: [workerTest("e2e-fresh-isolate", options)],
+    test: {
+      name: "e2e-fresh-isolate",
+      include: [freshIsolateFiles],
+      setupFiles: options.setupFiles,
+      isolate: true,
+    },
+  },
+];

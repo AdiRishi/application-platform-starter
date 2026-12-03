@@ -28,10 +28,22 @@ sidebar:
 
 The tests reach a Worker only as Cloudflare and its neighbours do: `exports.default.fetch`, `.queue`, and `.scheduled`, and its RPC entrypoints through `clientOverBinding(group, { binding: exports.Name })`. A refactor inside the Worker leaves them untouched. Set state up through the Worker where it offers a way, and otherwise in storage.
 
+- Each binding gets a stand-in in the Worker's `vitest.config.ts`. Use `none` for a binding the Worker reads as null, such as a secret only production sets. When `e2eProjects` gets `outside`, the name of an entrypoint in the test entry, every request the Worker sends to another host reaches that entrypoint's `fetch`.
 - The test entry and the tests run in one isolate, so a stand-in keeps its state in module variables and tests import its helpers directly. Reset that state in the setup file.
 - A stand-in for an RPC neighbour serves the contract's group with `rpcWebHandler`, so it can't drift from what the real Worker accepts.
 - Work a handler starts with `waitUntil` can outlive its test. Wait for it to settle before the test ends, as the API's `upload` helper waits for its profile job.
+- Call `reset()` from `cloudflare:test` only after a query to each D1 database, as the API's setup does. `reset()` leaves a database whose Durable Object workerd stopped after ten idle seconds, with every row the last test wrote.
 - The web app's E2E project runs the build in `apps/web/dist/`. `pnpm test` builds it first; run `pnpm build` in `apps/web` before running that project on its own.
+
+### One isolate for many files
+
+The test files in a Worker's `e2e` project share one isolate ([Shared E2E isolates](/adr/share-a-worker-isolate-across-e2e-files)). What the Worker keeps in module state carries from one file to the next, as it does between requests to a deployed Worker. A test must not depend on what an earlier file did, or on being the first to reach the Worker. When a test needs a newly started Worker, name its file `*.fresh-isolate.test.ts`. It then runs in the `e2e-fresh-isolate` project with an isolate of its own. Keep these files few, because each one loads the Worker again.
+
+A test that passes alone but fails with the others reads state an earlier file left in the isolate. To reproduce it, run every file in one isolate in a shuffled order from the Worker's directory:
+
+```sh
+pnpm vitest run --project e2e --maxWorkers=1 --sequence.shuffle
+```
 
 ## Integration journeys
 

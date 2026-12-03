@@ -24,6 +24,8 @@ export const webApplication = Effect.fn("Infra.WebApplication")(function* (
         "../../packages/*/src/**",
         "../../packages/*/package.json",
         "../../tooling/tsconfig/**",
+        "../../tooling/vite/src/**",
+        "../../tooling/vite/package.json",
       ],
       lockfile: true,
     },

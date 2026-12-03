@@ -40,7 +40,7 @@
     "@repo/infra": "workspace:*",
     "@repo/testing": "workspace:*",
     "@repo/tsconfig": "workspace:*",
-    "@tanstack/devtools-vite": "catalog:",
+    "@repo/vite": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",

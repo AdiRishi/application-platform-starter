@@ -11,6 +11,11 @@
       "dependsOn": ["transit"],
       "outputs": ["dist/**"]
     },
+    "@repo/web#build": {
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*", "!src/routeTree.gen.ts"],
+      "outputs": ["dist/**", "src/routeTree.gen.ts"]
+    },
     "dev": {
       "cache": false,
       "persistent": true

@@ -33,6 +33,7 @@ The API and processor have no public `workers.dev` URLs. The web Worker reaches 
 | `infra/src/web-application.ts`      | TanStack Start's Alchemy Website resource                                      |
 | `packages/contracts/src/transport/` | Effect RPC over a service binding                                              |
 | `packages/worker-runtime/`          | Each invocation's logger, tracer, and request context                          |
+| `tooling/vite/`                     | The Vite configuration every TanStack Start app shares                         |
 | `workers/*/src/artifacts/`          | Services, repositories, and handlers for the example                           |
 | `workers/*/src/platform/`           | Adapters for calls to other runtimes                                           |
 | `apps/web/src/features/artifacts/`  | UI, query options, and server functions                                        |
@@ -70,7 +71,7 @@ The example is anonymous and shared. Every visitor can list and download files, 
 
 Add web apps under `apps/` and Workers under `workers/`. Keep their application behavior in those workspaces and declare infrastructure under `infra/`.
 
-Define bindings in `worker-bindings.ts`, including `ENVIRONMENT`, add the Worker to `workers.ts`, run its Effects with `workerServices(env)`, and test through its public HTTP or RPC interface. Alchemy owns bundling, migrations, queue delivery, and local emulation; individual runtimes have no separate Wrangler configuration.
+Define bindings in `worker-bindings.ts`, including `ENVIRONMENT`, add the Worker to `workers.ts`, run its Effects with `workerServices(env)`, and test through its public HTTP or RPC interface. A web app's `vite.config.ts` exports `tanstackStartConfig` from `@repo/vite/tanstack-start`, and each runtime's `vitest.config.ts` takes its E2E projects from `e2eProjects` in `@repo/testing/worker-config`. Alchemy owns bundling, migrations, queue delivery, and local emulation; individual runtimes have no separate Wrangler configuration.
 
 Keep each database's migrations beside its owning app or Worker, such as `workers/api/migrations/`. Other runtimes use the owner's API to access its data. Declare and provision the database under `infra/`, pointing its `migrations` option at that directory.
 
