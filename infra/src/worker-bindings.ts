@@ -1,4 +1,4 @@
-import * as Cloudflare from "alchemy/Cloudflare";
+import * as Cloudflare from "@alchemy.run/cloudflare";
 
 import type { CsvProfileSession } from "../../workers/processor/src/index.ts";
 import type { DataPlane } from "./data-plane.ts";
