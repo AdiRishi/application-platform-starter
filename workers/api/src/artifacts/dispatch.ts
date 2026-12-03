@@ -1,4 +1,5 @@
 import type { ApiEnv } from "@repo/infra/worker-bindings";
+import { workerServices } from "@repo/worker-runtime/observability";
 import { Effect } from "effect";
 
 import { apiResources } from "../platform/resources.ts";
@@ -30,7 +31,7 @@ const sendPendingJobs = Effect.fn("Artifacts.dispatchProfiles")(function* (
 
 /** Sends a profile job for every queued artifact the queue has not accepted yet. */
 export const dispatchProfiles = (env: ApiEnv): Promise<void> =>
-  Effect.runPromise(
+  Effect.runPromiseWith(workerServices(env))(
     sendPendingJobs(env.PROFILE_JOBS).pipe(
       Effect.catch((failure) =>
         Effect.logError("Profile dispatch failed", failure.cause).pipe(

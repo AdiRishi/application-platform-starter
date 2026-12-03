@@ -32,6 +32,7 @@ The API and processor have no public `workers.dev` URLs. The web Worker reaches 
 | `infra/src/workers.ts`              | Workers, their crons, and their queue consumers                                |
 | `infra/src/web-application.ts`      | TanStack Start's Alchemy Website resource                                      |
 | `packages/contracts/src/transport/` | Effect RPC over a service binding                                              |
+| `packages/worker-runtime/`          | Each invocation's logger, tracer, and request context                          |
 | `workers/*/src/artifacts/`          | Services, repositories, and handlers for the example                           |
 | `workers/*/src/platform/`           | Adapters for calls to other runtimes                                           |
 | `apps/web/src/features/artifacts/`  | UI, query options, and server functions                                        |
@@ -49,6 +50,12 @@ To add a method, add it to the caller's group and handle it in the entrypoint's 
 
 Bindings between plain modules can't form a cycle. The processor calls the API, so the API never calls the processor. The web app composes an artifact's detail from the API's record and the processor's progress.
 
+## Logs and traces
+
+Every runtime runs its Effects with `workerServices(env)` from `@repo/worker-runtime`, which reads the `ENVIRONMENT` binding that each Worker carries. Staging and production log one JSON line per entry, which Workers Logs indexes by field. Local and test stages log logfmt, because `alchemy dev` drops the first console argument. When Cloudflare traces an invocation, Effect spans from `Effect.fn` and `Effect.withSpan` appear in Workers Observability beside the platform's D1, R2, and fetch spans.
+
+`serveRequest` answers a request with an `HttpRouter` or RPC web handler. It builds the Worker's resource layer for that request and passes the handler `workerServices(env)` or a request context's `forRequest(env, executionContext)`. Cron and queue handlers run with `Effect.runPromiseWith(workerServices(env))`. The web app's server functions pass `workerServices(env)` to `runApiRequest`.
+
 ## The reference application's data flow
 
 An upload writes its source to R2 and creates a queued D1 record. A record without a dispatch timestamp is durable pending work. The API attempts delivery after responding, and a scheduled dispatcher retries pending deliveries every minute.
@@ -63,7 +70,7 @@ The example is anonymous and shared. Every visitor can list and download files, 
 
 Add web apps under `apps/` and Workers under `workers/`. Keep their application behavior in those workspaces and declare infrastructure under `infra/`.
 
-Define bindings in `worker-bindings.ts`, add the Worker to `workers.ts`, and test through its public HTTP or RPC interface. Alchemy owns bundling, migrations, queue delivery, and local emulation; individual runtimes have no separate Wrangler configuration.
+Define bindings in `worker-bindings.ts`, including `ENVIRONMENT`, add the Worker to `workers.ts`, run its Effects with `workerServices(env)`, and test through its public HTTP or RPC interface. Alchemy owns bundling, migrations, queue delivery, and local emulation; individual runtimes have no separate Wrangler configuration.
 
 Keep each database's migrations beside its owning app or Worker, such as `workers/api/migrations/`. Other runtimes use the owner's API to access its data. Declare and provision the database under `infra/`, pointing its `migrations` option at that directory.
 

@@ -23,9 +23,14 @@ export const apiBindings = (data: DataPlane, environment: DeploymentConfig["envi
   PROFILE_JOBS: data.profileJobs,
 });
 
-export const processorBindings = (data: DataPlane, api: Cloudflare.Worker) => ({
+export const processorBindings = (
+  data: DataPlane,
+  environment: DeploymentConfig["environment"],
+  api: Cloudflare.Worker,
+) => ({
   API: Cloudflare.WorkerEntrypoint(api, "ProfilingApi"),
   DEAD_LETTER_QUEUE_NAME: data.deadLetters.queueName,
+  ENVIRONMENT: environment,
   // A Durable Object's data is keyed by its binding name here. Renaming one
   // deletes the class and everything it stored.
   PROFILE_SESSIONS: Cloudflare.DurableObject<CsvProfileSessionRpc>("CsvProfileSession"),

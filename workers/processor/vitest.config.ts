@@ -19,6 +19,7 @@ export default defineConfig({
             bindings: {
               API: entrypoint("ApiStandIn"),
               DEAD_LETTER_QUEUE_NAME: text("profile-dead-letters"),
+              ENVIRONMENT: text("test"),
               PROFILE_SESSIONS: durableObject("CsvProfileSession"),
             },
           }),

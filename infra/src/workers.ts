@@ -25,7 +25,7 @@ export const workerGraph = Effect.fn("Infra.WorkerGraph")(function* (config: Dep
     compatibility: workerCompatibility,
     workersDev: false,
     observability: workerObservability,
-    env: processorBindings(data, api),
+    env: processorBindings(data, config.environment, api),
   });
 
   yield* Cloudflare.Queues.Consumer("ProfileJobsConsumer", {

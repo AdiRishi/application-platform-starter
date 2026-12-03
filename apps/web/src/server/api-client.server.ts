@@ -1,5 +1,6 @@
 import { ArtifactsRpcs, ProcessingRpcs } from "@repo/contracts/artifacts";
 import { clientOverBinding } from "@repo/contracts/client";
+import { workerServices } from "@repo/worker-runtime/observability";
 import { getRequest } from "@tanstack/react-start/server";
 import { env } from "cloudflare:workers";
 import { Effect } from "effect";
@@ -27,4 +28,8 @@ const clients = Effect.all({
 export type ApiClients = Effect.Success<typeof clients>;
 
 export const callApiRpc = <A, E>(use: (clients: ApiClients) => Effect.Effect<A, E>): Promise<A> =>
-  runApiRequest(Effect.scoped(Effect.flatMap(clients, use)), getRequest().signal);
+  runApiRequest(
+    Effect.scoped(Effect.flatMap(clients, use)),
+    getRequest().signal,
+    workerServices(env),
+  );

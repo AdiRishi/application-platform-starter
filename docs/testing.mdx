@@ -13,6 +13,8 @@ sidebar:
 2. **E2E** when it needs the Workers runtime: D1, R2, a queue batch, a cron run, a Durable Object, RPC between Workers, or a response from a Worker's routes.
 3. **Integration** only for a happy path a person takes through the whole application. Failures and edge cases belong in the first two kinds.
 
+`packages/worker-runtime/` imports `cloudflare:workers` in every module, so its tests run in workerd with no Worker under test. They still mirror `src/` and check one module each.
+
 ## Every test
 
 - Name the regression the test catches before writing it.

@@ -1,9 +1,13 @@
 import { AppRequestError } from "@repo/contracts/app";
-import { Cause, Effect } from "effect";
+import { Cause, type Context, Effect } from "effect";
 import { RpcClientError } from "effect/rpc/RpcClientError";
 
-export const runApiRequest = <A, E>(effect: Effect.Effect<A, E>, signal: AbortSignal): Promise<A> =>
-  Effect.runPromise(
+export const runApiRequest = <A, E>(
+  effect: Effect.Effect<A, E>,
+  signal: AbortSignal,
+  services: Context.Context<never>,
+): Promise<A> =>
+  Effect.runPromiseWith(services)(
     effect.pipe(
       Effect.catchCause((cause) => {
         if (Cause.hasInterruptsOnly(cause)) return Effect.interrupt;
