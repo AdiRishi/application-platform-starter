@@ -45,7 +45,7 @@ Delete these sample-only paths:
 - `fixtures/transactions.csv`.
 - `packages/contracts/src/artifacts.ts`, `packages/contracts/src/artifacts/`, `packages/contracts/tests/artifacts/`, and the `./artifacts` export in `packages/contracts/package.json`.
 - `workers/api/src/artifacts/`, `workers/api/tests/e2e/`, and the SQL files in `workers/api/migrations/`. Start your own migrations at `0001`.
-- `apps/web/src/features/artifacts/`, `apps/web/src/routes/api/artifacts.ts`, `apps/web/src/routes/artifacts/`, `apps/web/tests/features/artifacts/`, and the artifact stand-ins in `apps/web/tests/e2e/support/`.
+- `apps/web/src/features/artifacts/`, `apps/web/src/routes/api/artifacts.ts`, `apps/web/src/routes/artifacts/`, `apps/web/tests/features/artifacts/`, `apps/web/tests/e2e/api-routes.test.ts`, and the artifact stand-ins in `apps/web/tests/e2e/support/`.
 - `infra/tests/integration/journeys/profile-a-csv.test.ts`. Write a journey for your application's main flow in its place; the integration suite fails without one.
 
 `workers/processor/` is the example queue consumer with a Durable Object. If your application has no background work, delete it together with its bindings, its queue consumers in `infra/src/workers.ts`, and the `csv-parse` catalog entry. Otherwise, replace its `src/artifacts/` directory and its tests.
@@ -55,7 +55,9 @@ Then update the setup files that name the sample:
 - `infra/src/data-plane.ts`: declare your own databases, buckets, and queues.
 - `infra/src/worker-bindings.ts` and `infra/src/workers.ts`: bind your resources, and remove the processor if you deleted it.
 - `workers/api/src/index.ts`: serve your routes, cron, and RPC entrypoints. Give each caller its own entrypoint and RPC group, as the sample's `ArtifactsApi` and `ProfilingApi` do.
-- `workers/api/vitest.config.ts`: give each new binding a stand-in.
+- `apps/web/src/server/api-client.server.ts`: replace `artifactsApi` and `processingApi` with clients for your own RPC groups.
+- `apps/web/tests/e2e/cross-origin-requests.test.ts`: point the upload cases at a route of your own that changes state.
+- Each Worker's `vitest.config.ts`: give each new binding a stand-in.
 - `apps/web/src/routes/index.tsx`: replace the home route.
 - `docs/architecture.mdx`: replace "The reference application's data flow".
 
