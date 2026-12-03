@@ -18,7 +18,7 @@ pnpm rename acme-platform
 pnpm install
 ```
 
-Run the rename command once, before changing the starter. It updates the package name, Alchemy stack name, and README heading. The docs title follows the package name. The second install refreshes the lockfile.
+Run the rename command once, before changing the starter. It updates the package name, Alchemy stack name, resource name prefix, and README heading. The docs title follows the package name. The second install refreshes the lockfile.
 
 ## Run the application
 
@@ -30,7 +30,9 @@ pnpm dev
 
 Alchemy starts the web app and Worker graph in workerd, with local D1, R2, Queues, and Durable Objects. Open the web URL printed in the terminal and upload `fixtures/transactions.csv`.
 
-On the first run, Alchemy may ask you to authenticate with Cloudflare to initialize its state store. Non-interactive configuration is documented in `infra/.env.example`.
+Local stages keep their Alchemy state in `infra/.alchemy/` beside the local data, so `pnpm dev` needs no Cloudflare login.
+
+The main checkout runs the `dev` stage. Each linked Git worktree runs a stage named after its folder, such as `dev-bold-oak` for `worktrees/bold-oak`, so several checkouts can run the application at once without sharing data or Worker names. Removing a worktree removes its stage's state and data with it. `pnpm dev:destroy` deletes the current checkout's local data.
 
 Start development through Alchemy so the web app receives its Worker bindings. Running Vite directly in `apps/web` does not provide them. Internal packages export TypeScript source, so edits need no separate compilation step.
 

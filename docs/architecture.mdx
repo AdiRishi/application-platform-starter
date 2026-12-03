@@ -7,7 +7,7 @@ sidebar:
 
 ## One infrastructure graph
 
-`infra/alchemy.run.ts` composes deployment configuration, the Worker graph, and the web application. Resource objects carry their outputs and types into downstream bindings.
+`infra/alchemy.run.ts` composes deployment configuration, the Worker graph, and the web application. Each part is a function of the stage's `DeploymentConfig`: `workerGraph(config)` builds `dataPlane(config)` and the Workers that bind it, and `webApplication(config, workers)` builds the website. Resource objects carry their outputs and types into downstream bindings.
 
 ```mermaid
 flowchart TD
@@ -24,19 +24,20 @@ flowchart TD
 
 The API and processor have no public `workers.dev` URLs. The web Worker reaches both through service bindings. Alchemy supplies local implementations of the same graph during development and integration tests.
 
-| Path                                | Owns                                                 |
-| ----------------------------------- | ---------------------------------------------------- |
-| `infra/src/data-plane.ts`           | API-owned D1 and R2, plus Queue resources            |
-| `infra/src/worker-bindings.ts`      | Runtime bindings and derived environment types       |
-| `infra/src/workers.ts`              | Workers, their crons, and their queue consumers      |
-| `infra/src/web-application.ts`      | TanStack Start's Alchemy Website resource            |
-| `packages/contracts/src/transport/` | Effect RPC over a service binding                    |
-| `workers/*/src/artifacts/`          | Services, repositories, and handlers for the example |
-| `workers/*/src/platform/`           | Adapters for calls to other runtimes                 |
-| `apps/web/src/features/artifacts/`  | UI, query options, and server functions              |
-| `apps/web/src/routes/`              | URLs, route loaders, and HTTP handlers               |
-| `packages/contracts/`               | Shared schemas and tagged failures                   |
-| `workers/api/migrations/`           | D1 schema migrations                                 |
+| Path                                | Owns                                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------ |
+| `infra/src/deployment-config.ts`    | Stages, their policies, and resource names                                     |
+| `infra/src/data-plane.ts`           | API-owned D1 and R2, plus Queue resources                                      |
+| `infra/src/worker-bindings.ts`      | Runtime bindings, Durable Object RPC interfaces, and derived environment types |
+| `infra/src/workers.ts`              | Workers, their crons, and their queue consumers                                |
+| `infra/src/web-application.ts`      | TanStack Start's Alchemy Website resource                                      |
+| `packages/contracts/src/transport/` | Effect RPC over a service binding                                              |
+| `workers/*/src/artifacts/`          | Services, repositories, and handlers for the example                           |
+| `workers/*/src/platform/`           | Adapters for calls to other runtimes                                           |
+| `apps/web/src/features/artifacts/`  | UI, query options, and server functions                                        |
+| `apps/web/src/routes/`              | URLs, route loaders, and HTTP handlers                                         |
+| `packages/contracts/`               | Shared schemas and tagged failures                                             |
+| `workers/api/migrations/`           | D1 schema migrations                                                           |
 
 ## Worker-to-Worker RPC
 
