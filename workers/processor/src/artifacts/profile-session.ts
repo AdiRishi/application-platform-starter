@@ -1,9 +1,9 @@
 import type { ProcessingState } from "@repo/contracts/artifacts";
-import type { ProcessorEnv } from "@repo/infra/worker-bindings";
+import type { CsvProfileSessionRpc, ProcessorEnv } from "@repo/infra/worker-bindings";
 import { DurableObject } from "cloudflare:workers";
 
 /** How far one artifact's profile has got. Progress never moves backward, so a redelivered job resumes where the last attempt reached. */
-export class CsvProfileSession extends DurableObject<ProcessorEnv> {
+export class CsvProfileSession extends DurableObject<ProcessorEnv> implements CsvProfileSessionRpc {
   constructor(ctx: DurableObjectState, env: ProcessorEnv) {
     super(ctx, env);
     ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS profile_progress (

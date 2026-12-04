@@ -13,14 +13,17 @@ Alchemy prompts for Cloudflare authentication when no saved profile is available
 
 `infra/src/deployment-config.ts` defines the supported stages:
 
-| Stage          | Purpose                                      |
-| -------------- | -------------------------------------------- |
-| `dev`          | Local application and emulated data services |
-| `staging`      | Persistent remote staging resources          |
-| `prod`         | Production deployment                        |
-| `test-<8 hex>` | Isolated local test resources                |
+| Stage                | Purpose                                                                                       | Alchemy state            |
+| -------------------- | --------------------------------------------------------------------------------------------- | ------------------------ |
+| `dev`                | Local application in the main checkout, with emulated services                                | Local, `infra/.alchemy/` |
+| `dev-<slug>-<8 hex>` | Local application in a linked Git worktree (`dev-<8 hex>` if the folder has no ASCII letters) | Local, `infra/.alchemy/` |
+| `staging`            | Persistent remote staging resources                                                           | Cloudflare               |
+| `prod`               | Production deployment                                                                         | Cloudflare               |
+| `test-<8 hex>`       | Isolated local test resources                                                                 | Scratch, per test run    |
 
-Alchemy generates physical resource names from the stack, stage, and logical resource identity. Internal Workers remain private in every stage. Public website settings belong to the stage policy.
+`pnpm dev` and `pnpm dev:destroy` pick `dev` in the main checkout (or outside Git) and `dev-<slug>-<hash>` (or `dev-<hash>` when the folder slug is empty) in a linked worktree. `infra/alchemy.run.ts` keeps state for `staging` and `prod` in Cloudflare and for every other stage on disk.
+
+`resourceName` in `infra/src/deployment-config.ts` names every D1 database, R2 bucket, queue, Worker, and website as `<resourcePrefix>-<resource>-<stage>`, for example `application-platform-starter-api-prod`. `resourcePrefix` is set in `infra/src/project.ts`, and `pnpm rename` updates it. Changing a name replaces the resource and deletes its data. Internal Workers remain private in every stage. Public website settings belong to the stage policy.
 
 ## Review and deploy
 

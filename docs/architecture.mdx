@@ -7,7 +7,7 @@ sidebar:
 
 ## One infrastructure graph
 
-`infra/alchemy.run.ts` composes deployment configuration, the Worker graph, and the web application. Resource objects carry their outputs and types into downstream bindings.
+`infra/alchemy.run.ts` composes deployment configuration, the Worker graph, and the web application. Each part is a function of the stage's `DeploymentConfig`: `workerGraph(config)` builds `dataPlane(config)` and the Workers that bind it, and `webApplication(config, workers)` builds the website. Resource objects carry their outputs and types into downstream bindings.
 
 ```mermaid
 flowchart TD
@@ -24,19 +24,22 @@ flowchart TD
 
 The API and processor have no public `workers.dev` URLs. The web Worker reaches both through service bindings. Alchemy supplies local implementations of the same graph during development and integration tests.
 
-| Path                                | Owns                                                 |
-| ----------------------------------- | ---------------------------------------------------- |
-| `infra/src/data-plane.ts`           | API-owned D1 and R2, plus Queue resources            |
-| `infra/src/worker-bindings.ts`      | Runtime bindings and derived environment types       |
-| `infra/src/workers.ts`              | Workers, their crons, and their queue consumers      |
-| `infra/src/web-application.ts`      | TanStack Start's Alchemy Website resource            |
-| `packages/contracts/src/transport/` | Effect RPC over a service binding                    |
-| `workers/*/src/artifacts/`          | Services, repositories, and handlers for the example |
-| `workers/*/src/platform/`           | Adapters for calls to other runtimes                 |
-| `apps/web/src/features/artifacts/`  | UI, query options, and server functions              |
-| `apps/web/src/routes/`              | URLs, route loaders, and HTTP handlers               |
-| `packages/contracts/`               | Shared schemas and tagged failures                   |
-| `workers/api/migrations/`           | D1 schema migrations                                 |
+| Path                                | Owns                                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------ |
+| `infra/src/deployment-config.ts`    | Stages, their policies, and resource names                                     |
+| `infra/src/data-plane.ts`           | API-owned D1 and R2, plus Queue resources                                      |
+| `infra/src/worker-bindings.ts`      | Runtime bindings, Durable Object RPC interfaces, and derived environment types |
+| `infra/src/workers.ts`              | Workers, their crons, and their queue consumers                                |
+| `infra/src/web-application.ts`      | TanStack Start's Alchemy Website resource                                      |
+| `packages/contracts/src/transport/` | Effect RPC over a service binding                                              |
+| `packages/worker-runtime/`          | Each invocation's logger, tracer, and request context                          |
+| `tooling/vite/`                     | The Vite configuration every TanStack Start app shares                         |
+| `workers/*/src/artifacts/`          | Services, repositories, and handlers for the example                           |
+| `workers/*/src/platform/`           | Adapters for calls to other runtimes                                           |
+| `apps/web/src/features/artifacts/`  | UI, query options, and server functions                                        |
+| `apps/web/src/routes/`              | URLs, route loaders, and HTTP handlers                                         |
+| `packages/contracts/`               | Shared schemas and tagged failures                                             |
+| `workers/api/migrations/`           | D1 schema migrations                                                           |
 
 ## Worker-to-Worker RPC
 
@@ -47,6 +50,12 @@ Each Worker is a plain module. Its default export handles HTTP, cron, and queue 
 To add a method, add it to the caller's group and handle it in the entrypoint's handler layer.
 
 Bindings between plain modules can't form a cycle. The processor calls the API, so the API never calls the processor. The web app composes an artifact's detail from the API's record and the processor's progress.
+
+## Logs and traces
+
+Every runtime runs its Effects with `workerServices(env)` from `@repo/worker-runtime`, which reads the `ENVIRONMENT` binding that each Worker carries. Staging and production log one JSON line per entry, which Workers Logs indexes by field. Local and test stages log logfmt, because `alchemy dev` drops the first console argument. When Cloudflare traces an invocation, Effect spans from `Effect.fn` and `Effect.withSpan` appear in Workers Observability beside the platform's D1, R2, and fetch spans.
+
+`serveRequest` answers a request with an `HttpRouter` or RPC web handler. It builds the Worker's resource layer for that request and passes the handler `workerServices(env)` or a request context's `forRequest(env, executionContext)`. Cron and queue handlers run with `Effect.runPromiseWith(workerServices(env))`. The web app's server functions pass `workerServices(env)` to `runApiRequest`.
 
 ## The reference application's data flow
 
@@ -62,7 +71,7 @@ The example is anonymous and shared. Every visitor can list and download files, 
 
 Add web apps under `apps/` and Workers under `workers/`. Keep their application behavior in those workspaces and declare infrastructure under `infra/`.
 
-Define bindings in `worker-bindings.ts`, add the Worker to `workers.ts`, and test through its public HTTP or RPC interface. Alchemy owns bundling, migrations, queue delivery, and local emulation; individual runtimes have no separate Wrangler configuration.
+Define bindings in `worker-bindings.ts`, including `ENVIRONMENT`, add the Worker to `workers.ts`, run its Effects with `workerServices(env)`, and test through its public HTTP or RPC interface. A web app's `vite.config.ts` exports `tanstackStartConfig` from `@repo/vite/tanstack-start`, and each runtime's `vitest.config.ts` takes its E2E projects from `e2eProjects` in `@repo/testing/worker-config`. Alchemy owns bundling, migrations, queue delivery, and local emulation; individual runtimes have no separate Wrangler configuration.
 
 Keep each database's migrations beside its owning app or Worker, such as `workers/api/migrations/`. Other runtimes use the owner's API to access its data. Declare and provision the database under `infra/`, pointing its `migrations` option at that directory.
 

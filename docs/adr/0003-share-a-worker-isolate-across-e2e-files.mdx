@@ -1,0 +1,22 @@
+---
+title: Share a Worker's isolate across its E2E test files
+description: E2E files load the Worker once per Vitest worker, and a file that needs a newly started Worker opts out by name.
+sidebar:
+  label: Shared E2E isolates
+---
+
+The Cloudflare Vitest plugin gives each test file its own isolate by default, and each isolate loads the Worker's whole module graph again. The E2E projects that `e2eProjects` in `@repo/testing/worker-config` defines run with `isolate: false` instead. Each Vitest worker loads the Worker once, and its test files share that isolate, as requests share a deployed Worker's.
+
+Storage and stand-ins still reset before every test. What the Worker keeps in module state carries from one file to the next. A file that needs a newly started Worker is named `*.fresh-isolate.test.ts` and runs in the `e2e-fresh-isolate` project, which keeps one isolate per file.
+
+With one Vitest worker, as on a small CI runner, the shared isolate cut the API's E2E run from 6.1 to 1.9 seconds, the processor's from 4.2 to 1.6, and the web app's from 8.0 to 4.9.
+
+The web app's build also bundles its server for `workerd`, with the settings Alchemy gives a deployed build. Its E2E tests load that single module instead of fetching each dependency module separately. The first request to the web Worker fell from about 1.9 seconds to about 0.6, so the web E2E project no longer needs a longer test timeout.
+
+## Considered options
+
+- **One isolate per file, as the plugin defaults to.** Each file pays the Worker's cold start, so the run grows by one cold start with every file added.
+
+## Consequences
+
+A test can pass alone and fail with the others when it reads state an earlier file left in the isolate. [Write tests](/testing) says how to reproduce that.

@@ -5,7 +5,7 @@ import {
   ArtifactsUnavailable,
   ProcessingUnavailable,
 } from "@repo/contracts/artifacts";
-import { Effect } from "effect";
+import { Context, Effect } from "effect";
 import { expect, test } from "vitest";
 
 import { artifactRequestErrors } from "@/features/artifacts/errors";
@@ -28,6 +28,7 @@ test.each([
     runApiRequest(
       request.pipe(Effect.catchTags(artifactRequestErrors)),
       new AbortController().signal,
+      Context.empty(),
     ),
   ).rejects.toEqual(expected);
 });

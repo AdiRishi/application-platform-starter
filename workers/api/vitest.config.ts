@@ -1,14 +1,15 @@
 import { resolve } from "node:path";
 
 import type { ApiEnv } from "@repo/infra/worker-bindings";
-import { d1, entrypoint, r2, text, workerTest } from "@repo/testing/worker-config";
+import { d1, e2eProjects, entrypoint, r2, text } from "@repo/testing/worker-config";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  plugins: [
-    workerTest<ApiEnv>({
+  test: {
+    projects: e2eProjects<ApiEnv>({
       main: "./tests/e2e/worker.ts",
       migrations: resolve(import.meta.dirname, "migrations"),
+      setupFiles: ["./tests/e2e/setup.ts"],
       bindings: {
         ARTIFACTS: r2,
         DB: d1,
@@ -16,10 +17,5 @@ export default defineConfig({
         PROFILE_JOBS: entrypoint("RecordedQueue"),
       },
     }),
-  ],
-  test: {
-    name: "e2e",
-    include: ["tests/e2e/**/*.test.ts"],
-    setupFiles: ["./tests/e2e/setup.ts"],
   },
 });

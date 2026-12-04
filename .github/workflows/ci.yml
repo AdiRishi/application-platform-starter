@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -24,3 +28,5 @@ jobs:
       - run: pnpm --filter @repo/web exec playwright install --with-deps chromium
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm docs:doctor
+      - run: pnpm docs:build

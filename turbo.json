@@ -7,17 +7,14 @@
     "transit": {
       "dependsOn": ["^transit"]
     },
-    "@repo/infra#transit": {
-      "dependsOn": ["^transit"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/workers/*/src/**",
-        "$TURBO_ROOT$/workers/*/package.json"
-      ]
-    },
     "build": {
       "dependsOn": ["transit"],
       "outputs": ["dist/**"]
+    },
+    "@repo/web#build": {
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*", "!src/routeTree.gen.ts"],
+      "outputs": ["dist/**", "src/routeTree.gen.ts"]
     },
     "dev": {
       "cache": false,

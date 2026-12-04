@@ -1,5 +1,5 @@
 import type { WebsiteEnv } from "@repo/infra/worker-bindings";
-import { entrypoint, text, workerTest } from "@repo/testing/worker-config";
+import { e2eProjects, entrypoint, text } from "@repo/testing/worker-config";
 import tailwindcss from "@tailwindcss/vite";
 import viteReact from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
@@ -33,27 +33,16 @@ export default defineConfig({
           },
         },
       },
-      {
-        plugins: [
-          workerTest<WebsiteEnv>({
-            main: "./tests/e2e/worker.ts",
-            bindings: {
-              API: entrypoint("ApiStandIn"),
-              ARTIFACTS: entrypoint("ArtifactsStandIn"),
-              ENVIRONMENT: text("test"),
-              PROCESSING: entrypoint("ProcessingStandIn"),
-            },
-          }),
-        ],
-        test: {
-          name: "e2e",
-          include: ["tests/e2e/**/*.test.ts"],
-          setupFiles: ["./tests/e2e/setup.ts"],
-          // A file's first request loads the built Worker, which takes several
-          // seconds while other suites run beside it.
-          testTimeout: 60_000,
+      ...e2eProjects<WebsiteEnv>({
+        main: "./tests/e2e/worker.ts",
+        setupFiles: ["./tests/e2e/setup.ts"],
+        bindings: {
+          API: entrypoint("ApiStandIn"),
+          ARTIFACTS: entrypoint("ArtifactsStandIn"),
+          ENVIRONMENT: text("test"),
+          PROCESSING: entrypoint("ProcessingStandIn"),
         },
-      },
+      }),
     ],
   },
 });

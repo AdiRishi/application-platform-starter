@@ -1,7 +1,7 @@
 import { AppRequestError } from "@repo/contracts/app";
 import { clientOverBinding } from "@repo/contracts/client";
 import { CancelledError } from "@tanstack/react-query";
-import { Effect, Schema } from "effect";
+import { Context, Effect, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { expect, test } from "vitest";
 
@@ -9,6 +9,8 @@ import { createQueryClient } from "@/lib/query-client";
 import { runApiRequest } from "@/server/api-request";
 
 const signal = () => new AbortController().signal;
+
+const services = Context.empty();
 
 class ReadRpcs extends RpcGroup.make(Rpc.make("read", { success: Schema.String })) {}
 
@@ -25,15 +27,15 @@ test("RPC transport failures do not disclose internal diagnostics", async () => 
     Promise.reject(new Error("private.service.internal: sensitive credentials")),
   );
 
-  await expect(runApiRequest(failing, signal())).rejects.toEqual(
+  await expect(runApiRequest(failing, signal(), services)).rejects.toEqual(
     new AppRequestError("unavailable", "The service is temporarily unavailable. Please try again."),
   );
 });
 
 test("unexpected defects become safe internal errors", async () => {
-  await expect(runApiRequest(Effect.die(new Error("private query")), signal())).rejects.toEqual(
-    new AppRequestError("internal", "The request could not be completed."),
-  );
+  await expect(
+    runApiRequest(Effect.die(new Error("private query")), signal(), services),
+  ).rejects.toEqual(new AppRequestError("internal", "The request could not be completed."));
 });
 
 test("cancelling a query interrupts its request scope without producing an application error", async () => {
@@ -51,6 +53,7 @@ test("cancelling a query interrupts its request scope without producing an appli
               Effect.ensuring(Effect.sync(() => stopped.resolve())),
             ),
             signal,
+            services,
           ),
       })
       .catch((error: Error) => error);
@@ -66,7 +69,7 @@ test("cancelling a query interrupts its request scope without producing an appli
 test("an RPC with no answer by its deadline becomes a retryable unavailable error", async () => {
   const silent = read(() => new Promise<Response>(() => {}));
 
-  await expect(runApiRequest(silent, signal())).rejects.toEqual(
+  await expect(runApiRequest(silent, signal(), services)).rejects.toEqual(
     new AppRequestError("unavailable", "The service is temporarily unavailable. Please try again."),
   );
 });

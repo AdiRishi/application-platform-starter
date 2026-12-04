@@ -11,6 +11,7 @@
     "@effect/platform-browser": "catalog:",
     "@effect/sql-d1": "catalog:",
     "@repo/contracts": "workspace:*",
+    "@repo/worker-runtime": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

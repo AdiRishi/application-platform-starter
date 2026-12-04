@@ -17,14 +17,13 @@ const copyStarter = () => {
   return root;
 };
 
-await test("renaming a fresh starter updates its package, stack, and title", (context) => {
+await test("renaming a fresh starter updates its package, stack, resource names, and title", (context) => {
   const root = copyStarter();
   context.after(() => rmSync(root, { recursive: true, force: true }));
   execFileSync(process.execPath, [join(root, "scripts/src/rename-project.ts"), "acme-platform"]);
-  assert.match(
-    readFileSync(join(root, "infra/src/project.ts"), "utf8"),
-    /stackName: "AcmePlatform"/,
-  );
+  const project = readFileSync(join(root, "infra/src/project.ts"), "utf8");
+  assert.match(project, /stackName: "AcmePlatform"/);
+  assert.match(project, /resourcePrefix: "acme-platform"/);
   assert.match(readFileSync(join(root, "package.json"), "utf8"), /"name": "acme-platform"/);
   assert.match(readFileSync(join(root, "README.md"), "utf8"), /^# Acme Platform/m);
 });

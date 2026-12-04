@@ -3,15 +3,14 @@ import { Effect } from "effect";
 
 import { workerCompatibility, workerObservability } from "./cloudflare-config.ts";
 import { dataPlane } from "./data-plane.ts";
-import type { DeploymentConfig } from "./deployment-config.ts";
+import { type DeploymentConfig, resourceName } from "./deployment-config.ts";
 import { apiBindings, processorBindings } from "./worker-bindings.ts";
 
-export const workerGraph = Effect.fn("ApplicationPlatform.WorkerGraph")(function* (
-  config: DeploymentConfig,
-) {
-  const data = yield* dataPlane;
+export const workerGraph = Effect.fn("Infra.WorkerGraph")(function* (config: DeploymentConfig) {
+  const data = yield* dataPlane(config);
 
   const api = yield* Cloudflare.Worker("ApiWorker", {
+    name: resourceName("api", config.stage),
     main: "../workers/api/src/index.ts",
     compatibility: workerCompatibility,
     workersDev: false,
@@ -21,11 +20,12 @@ export const workerGraph = Effect.fn("ApplicationPlatform.WorkerGraph")(function
   });
 
   const processor = yield* Cloudflare.Worker("ProcessorWorker", {
+    name: resourceName("processor", config.stage),
     main: "../workers/processor/src/index.ts",
     compatibility: workerCompatibility,
     workersDev: false,
     observability: workerObservability,
-    env: processorBindings(data, api),
+    env: processorBindings(data, config.environment, api),
   });
 
   yield* Cloudflare.Queues.Consumer("ProfileJobsConsumer", {

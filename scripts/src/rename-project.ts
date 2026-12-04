@@ -30,19 +30,34 @@ if (packageName !== oldName) {
 const renamedPackage = { ...packageJson, name };
 
 const projectPath = NodePath.join(root, "infra/src/project.ts");
-const projectSource = NodeFS.readFileSync(projectPath, "utf8");
-
 const readmePath = NodePath.join(root, "README.md");
-const readme = NodeFS.readFileSync(readmePath, "utf8");
-for (const [source, target] of [
-  [projectSource, "ApplicationPlatformStarter"],
-  [readme, "# Application Platform Starter"],
-] as const) {
-  if (source.split(target).length !== 2)
-    throw new Error(`Expected exactly one ${target} replacement target.`);
+const edits = [
+  {
+    path: projectPath,
+    source: NodeFS.readFileSync(projectPath, "utf8"),
+    replacements: [
+      ['stackName: "ApplicationPlatformStarter"', `stackName: "${stackName}"`],
+      [`resourcePrefix: "${oldName}"`, `resourcePrefix: "${name}"`],
+    ],
+  },
+  {
+    path: readmePath,
+    source: NodeFS.readFileSync(readmePath, "utf8"),
+    replacements: [["# Application Platform Starter", `# ${title}`]],
+  },
+] as const;
+for (const { source, replacements } of edits) {
+  for (const [target] of replacements) {
+    if (source.split(target).length !== 2)
+      throw new Error(`Expected exactly one ${target} replacement target.`);
+  }
 }
 NodeFS.writeFileSync(packagePath, `${JSON.stringify(renamedPackage, null, 2)}\n`);
-NodeFS.writeFileSync(projectPath, projectSource.replace("ApplicationPlatformStarter", stackName));
-NodeFS.writeFileSync(readmePath, readme.replace("# Application Platform Starter", `# ${title}`));
+for (const { path, source, replacements } of edits) {
+  NodeFS.writeFileSync(
+    path,
+    replacements.reduce((text, [target, replacement]) => text.replace(target, replacement), source),
+  );
+}
 
 process.stdout.write(`Renamed the project to ${name}. Run pnpm install to refresh the lockfile.\n`);
