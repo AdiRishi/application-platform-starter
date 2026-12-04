@@ -1,14 +1,22 @@
 import { spawnSync } from "node:child_process";
-import { basename } from "node:path";
+import { createHash } from "node:crypto";
+import { basename, resolve } from "node:path";
 
 import type { Stage, WorktreeStage } from "./deployment-config.ts";
 
-/** A linked worktree's stage, named after its folder: `worktrees/Bold_Oak-A3F2` runs `dev-bold-oak-a3f2`. */
-export const worktreeStage = (worktree: string): WorktreeStage =>
-  `dev-${basename(worktree)
+/**
+ * A linked worktree's stage, named after its folder with a short hash of its
+ * full path so folders that normalize the same or have no ASCII letters still
+ * produce distinct, valid stages.
+ */
+export const worktreeStage = (worktree: string): WorktreeStage => {
+  const slug = basename(worktree)
     .toLowerCase()
     .replaceAll(/[^a-z0-9]+/gu, "-")
-    .replaceAll(/^-|-$/gu, "")}`;
+    .replaceAll(/^-|-$/gu, "");
+  const hash = createHash("sha256").update(resolve(worktree)).digest("hex").slice(0, 8);
+  return slug.length > 0 ? `dev-${slug}-${hash}` : `dev-${hash}`;
+};
 
 /**
  * The dev stage of the checkout holding `directory`. The main checkout and a

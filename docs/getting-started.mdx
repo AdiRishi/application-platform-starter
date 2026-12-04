@@ -32,7 +32,7 @@ Alchemy starts the web app and Worker graph in workerd, with local D1, R2, Queue
 
 Local stages keep their Alchemy state in `infra/.alchemy/` beside the local data, so `pnpm dev` needs no Cloudflare login.
 
-The main checkout runs the `dev` stage. Each linked Git worktree runs a stage named after its folder, such as `dev-bold-oak` for `worktrees/bold-oak`, so several checkouts can run the application at once without sharing data or Worker names. Removing a worktree removes its stage's state and data with it. `pnpm dev:destroy` deletes the current checkout's local data.
+The main checkout (and a fresh non-Git copy) runs the `dev` stage. Each linked Git worktree runs a stage named after its folder slug and a short path hash (`dev-<slug>-<hash>`, or `dev-<hash>` if the folder has no ASCII letters), so several checkouts can run the application at once without sharing data or Worker names. Removing a worktree removes its stage's state and data with it. `pnpm dev:destroy` deletes the current checkout's local data.
 
 Start development through Alchemy so the web app receives its Worker bindings. Running Vite directly in `apps/web` does not provide them. Internal packages export TypeScript source, so edits need no separate compilation step.
 

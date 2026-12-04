@@ -2,6 +2,7 @@ import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
 import { decodeStage, resourceName, stagePolicy } from "../src/deployment-config.ts";
+import { project } from "../src/project.ts";
 
 it.effect("accepts the supported deployment stages", () =>
   Effect.gen(function* () {
@@ -37,8 +38,8 @@ it("runs a worktree's stage with the local dev policy", () => {
 });
 
 it("names each resource after the project, the resource, and the stage", () => {
-  expect(resourceName("api", "prod")).toBe("application-platform-starter-api-prod");
+  expect(resourceName("api", "prod")).toBe(`${project.resourcePrefix}-api-prod`);
   expect(resourceName("artifacts", "dev-bold-oak-a3f2")).toBe(
-    "application-platform-starter-artifacts-dev-bold-oak-a3f2",
+    `${project.resourcePrefix}-artifacts-dev-bold-oak-a3f2`,
   );
 });
