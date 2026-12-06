@@ -12,52 +12,52 @@ packages:
 nodeOptions: "${NODE_OPTIONS:- } --network-family-autoselection-attempt-timeout=2000"
 
 catalog:
-  "@alchemy.run/cloudflare": 2.0.0-beta.87
-  "@alchemy.run/test": 2.0.0-beta.87
+  "@alchemy.run/cloudflare": 2.0.0-beta.88
+  "@alchemy.run/test": 2.0.0-beta.88
   "@base-ui/react": 1.9.0
-  "@cloudflare/vitest-plugin": 1.10.2
-  "@cloudflare/workers-types": 5.20261201.1
+  "@cloudflare/vitest-plugin": 1.10.3
+  "@cloudflare/workers-types": 5.20261203.1
   "@effect/platform-browser": 4.2.0
   "@effect/platform-bun": 4.2.0
   "@effect/platform-node": 4.2.0
   "@effect/platform-node-shared": 4.2.0
   "@effect/sql-d1": 4.2.0
-  "@effect/tsgo": 0.74.1
+  "@effect/tsgo": 0.76.0
   "@effect/vitest": 4.2.0
   "@fontsource-variable/inter": 5.3.0
-  "@oxlint/plugins": 1.95.0
+  "@oxlint/plugins": 1.96.0
   "@playwright/test": 1.65.2
   "@tailwindcss/vite": 4.3.5
   "@tanstack/devtools-vite": 0.8.7
   "@tanstack/react-devtools": 0.10.15
-  "@tanstack/react-query": 5.108.4
-  "@tanstack/react-query-devtools": 5.108.4
-  "@tanstack/react-router": 1.170.46
-  "@tanstack/react-router-devtools": 1.167.4
+  "@tanstack/react-query": 5.108.5
+  "@tanstack/react-query-devtools": 5.108.5
+  "@tanstack/react-router": 1.171.0
+  "@tanstack/react-router-devtools": 1.167.5
   "@tanstack/react-router-ssr-query": 1.167.3
-  "@tanstack/react-start": 1.170.0
-  "@tanstack/router-plugin": 1.170.0
+  "@tanstack/react-start": 1.170.1
+  "@tanstack/router-plugin": 1.170.1
   "@types/node": 26.6.11
   "@types/react": 19.3.3
   "@types/react-dom": 19.3.0
   "@vitejs/plugin-react": 6.1.1
   "@vitest/browser-playwright": 5.1.2
-  alchemy: 2.0.0-beta.87
+  alchemy: 2.0.0-beta.88
   blume: 2.2.7
   class-variance-authority: 0.7.1
   clsx: 2.1.1
   csv-parse: 7.0.3
   effect: 4.2.0
-  lucide-react: 1.86.0
+  lucide-react: 1.88.0
   miniflare: 5.20261129.0-beta
   nitro: 3.0.261103-rc
   playwright: 1.65.2
   oxfmt: 0.81.0
-  oxlint: 1.95.0
+  oxlint: 1.96.0
   oxlint-tsgolint: 7.0.2009
   react: 19.3.1
   react-dom: 19.3.1
-  shadcn: 4.23.1
+  shadcn: 4.24.1
   tailwind-merge: 3.7.3
   tailwindcss: 4.3.5
   turbo: 2.11.13
@@ -67,7 +67,7 @@ catalog:
   vitest: 5.1.2
   vitest-browser-react: 2.3.0
   web-vitals: 6.2.3
-  wrangler: 4.170.0
+  wrangler: 4.171.0
   yaml: 2.9.1
 
 allowBuilds:
@@ -94,7 +94,7 @@ overrides:
 
 peerDependencyRules:
   allowedVersions:
-    "capnp-es@0.0.16>typescript": "7"
+    "capnp-es@0.0.17>typescript": "7"
 
 patchedDependencies:
   # Destroying a local stage left its Durable Objects' storage in
@@ -103,5 +103,5 @@ patchedDependencies:
   # resource's output to a local provider's stop hook, and the local Worker
   # provider removes each namespace's storage there. Remove both patches when
   # Alchemy ships the fix.
-  "@alchemy.run/cloudflare@2.0.0-beta.87": patches/@alchemy.run__cloudflare@2.0.0-beta.87.patch
-  alchemy@2.0.0-beta.87: patches/alchemy@2.0.0-beta.87.patch
+  "@alchemy.run/cloudflare@2.0.0-beta.88": patches/@alchemy.run__cloudflare@2.0.0-beta.88.patch
+  alchemy@2.0.0-beta.88: patches/alchemy@2.0.0-beta.88.patch
