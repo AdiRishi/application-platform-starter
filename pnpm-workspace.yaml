@@ -49,7 +49,6 @@ catalog:
   effect: 4.2.3
   lucide-react: 1.98.0
   miniflare: 5.20261217.1
-  nitro: 3.0.26123000
   playwright: 1.66.1
   oxfmt: 0.85.0
   oxlint: 1.100.0
@@ -66,16 +65,19 @@ catalog:
   vitest: 5.1.2
   vitest-browser-react: 2.3.0
   web-vitals: 6.2.3
-  wrangler: 4.177.0
   yaml: 2.9.1
 
-allowBuilds:
-  "@scarf/scarf": false
-  "@tailwindcss/oxide": true
-  esbuild: true
-  msgpackr-extract: false
-  sharp: true
-  workerd: true
+permissions:
+  unused: prune
+  rules:
+    "@tailwindcss/oxide":
+      build: true
+    esbuild:
+      build: true
+    sharp:
+      build: true
+    workerd:
+      build: true
 
 minimumReleaseAge: 1440
 
