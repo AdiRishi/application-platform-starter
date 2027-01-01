@@ -267,9 +267,6 @@ catalogs:
     clsx:
       specifier: 2.1.1
       version: 2.1.1
-    csv-parse:
-      specifier: 7.0.3
-      version: 7.0.3
     lucide-react:
       specifier: 1.98.0
       version: 1.98.0
@@ -728,9 +725,6 @@ importers:
       '@repo/worker-runtime':
         specifier: workspace:*
         version: link:../../packages/worker-runtime
-      csv-parse:
-        specifier: 'catalog:'
-        version: 7.0.3
       effect:
         specifier: 4.2.3
         version: 4.2.3
@@ -4881,9 +4875,6 @@ packages:
 
   csstype@3.2.4:
     resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
-
-  csv-parse@7.0.3:
-    resolution: {integrity: sha512-YFd3QM/yo17vH91L1IOZuvl09zM0zEEtdfTcOCKWcMdM++MNaQSyp09slXyFCLaPXvHstQFx/xC8myiFHSMUvw==}
 
   debounce-fn@4.0.0:
     resolution: {integrity: sha512-8pYCQiL9Xdcg0UPSD3d+0KMlOjp+KGU5EPwYddgzQ7DATsg4fuUDjQtsYLmWjnk2obnNHgV3vE2Y4jejSOJVBQ==}
@@ -11232,8 +11223,6 @@ snapshots:
       css-tree: 2.2.1
 
   csstype@3.2.4: {}
-
-  csv-parse@7.0.3: {}
 
   debounce-fn@4.0.0:
     dependencies:

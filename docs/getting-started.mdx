@@ -48,7 +48,7 @@ Delete these sample-only paths:
 - `apps/web/src/features/artifacts/`, `apps/web/src/routes/api/artifacts.ts`, `apps/web/src/routes/artifacts/`, `apps/web/tests/features/artifacts/`, `apps/web/tests/e2e/api-routes.test.ts`, and the artifact stand-ins in `apps/web/tests/e2e/support/`.
 - `infra/tests/integration/journeys/profile-a-csv.test.ts`. Write a journey for your application's main flow in its place; the integration suite fails without one.
 
-`workers/processor/` is the example queue consumer with a Durable Object. If your application has no background work, delete it together with its bindings, its queue consumers in `infra/src/workers.ts`, and the `csv-parse` catalog entry. Otherwise, replace its `src/artifacts/` directory and its tests.
+`workers/processor/` is the example queue consumer with a Durable Object. If your application has no background work, delete it together with its bindings and its queue consumers in `infra/src/workers.ts`. Otherwise, replace its `src/artifacts/` directory and its tests.
 
 Then update the setup files that name the sample:
 

@@ -1,7 +1,7 @@
 import { type ColumnProfile, type CsvProfile, Sha256 } from "@repo/contracts/artifacts";
-import { parse } from "csv-parse/sync";
-import { Cause, Effect, Schema } from "effect";
+import { Cause, Effect, Schema, Stream } from "effect";
 import { Digest } from "effect/crypto";
+import { Csv } from "effect/encoding";
 
 import { InvalidCsv } from "./errors.ts";
 
@@ -20,7 +20,6 @@ interface ColumnAccumulator {
   trueValues: number;
 }
 
-const CsvRows = Schema.Array(Schema.Array(Schema.String));
 const numberPattern = /^-?(?:\d+(?:\.\d*)?|\.\d+)$/;
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -113,24 +112,17 @@ export const profileCsv = Effect.fn("profileCsv")(
     bytes: Uint8Array,
     reportProgress: (rowsProcessed: number, totalRows: number) => Effect.Effect<void>,
   ) {
-    const parsed = yield* Effect.try(() => {
-      const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes);
-      const records: unknown = parse(text, {
-        bom: true,
-        relaxColumnCount: true,
-        skipEmptyLines: true,
-      });
-      return records;
-    });
-    const records = yield* Schema.decodeUnknownEffect(CsvRows)(parsed);
-    const header = records[0];
-    if (header === undefined || header.length === 0) {
+    const text = yield* Effect.try(() => new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    const [header, ...rows] = yield* Stream.make(text).pipe(
+      Stream.pipeThroughChannel(Csv.decodeString({ ignoreEmptyLines: true })),
+      Stream.runCollect,
+    );
+    if (header === undefined) {
       return yield* new Cause.NoSuchElementError("The CSV does not contain a header row.");
     }
 
     const names = header.map((name, index) => name.trim() || `column_${index + 1}`);
     const columns = names.map(makeAccumulator);
-    const rows = records.slice(1);
     const preview: Array<ReadonlyArray<string>> = [];
     let malformedRows = 0;
     const reportEvery = Math.max(1, Math.ceil(rows.length / 20));
